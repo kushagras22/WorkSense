@@ -56,15 +56,29 @@ export async function getIndustryInsights() {
   if (!user.industryInsight) {
     const insights = await generateAIInsights(user.industry);
 
-    const industryInsight = await db.industryInsight.create({
+    return await db.industryInsight.create({
       data: {
         industry: user.industry,
         ...insights,
+        lastUpdated: new Date(),
         nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
     });
+  }
 
-    return industryInsight;
+  const isStale = new Date() > new Date(user.industryInsight.nextUpdate);
+
+  if (isStale) {
+    const insights = await generateAIInsights(user.industry);
+
+    return await db.industryInsight.update({
+      where: { industry: user.industry },
+      data: {
+        ...insights,
+        lastUpdated: new Date(),
+        nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      },
+    });
   }
 
   return user.industryInsight;
