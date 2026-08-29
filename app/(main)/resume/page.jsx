@@ -2,6 +2,8 @@ import { getResume } from '@/actions/resume'
 import React from 'react'
 import ResumeBuilder from './_components/resume-builder';
 
+export const maxDuration = 60;
+
 const ResumePage = async () => {
   const resume = await getResume();
 

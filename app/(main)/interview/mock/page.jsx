@@ -4,6 +4,8 @@ import Link from 'next/link'
 import React from 'react'
 import Quiz from '../_components/quiz'
 
+export const maxDuration = 60; 
+
 const MockInterviewPage = () => {
   return (
     <div className='container mx-auto space-y-4 py-6'>
