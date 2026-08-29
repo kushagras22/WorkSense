@@ -8,14 +8,13 @@ import { Textarea } from '@/components/ui/textarea';
 import useFetch from '@/hooks/use-fetch';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertTriangle, Download, Edit, Loader2, Monitor, Save } from 'lucide-react';
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form';
 import EntryForm from './entry-form';
 import { entriesToMarkdown } from '@/app/lib/helper';
 import MDEditor from '@uiw/react-md-editor';
 import { useUser } from '@clerk/nextjs';
-import { userAgent } from 'next/server';
-import html2pdf from "html2pdf.js/dist/html2pdf.min.js";
+import { useReactToPrint } from 'react-to-print';
 import { toast } from 'sonner';
 
 const ResumeBuilder = ({ initialContent }) => {
@@ -24,6 +23,7 @@ const ResumeBuilder = ({ initialContent }) => {
   const [previewContent, setPreviewContent] = useState(initialContent);
   const [isGenerating, setIsGenerating] = useState(false);
   const { user } = useUser();
+  const contentRef = useRef(null);
 
   const {
     control,
@@ -75,7 +75,7 @@ const ResumeBuilder = ({ initialContent }) => {
     if (contactInfo.twitter) parts.push(`🐦 [Twitter] (${contactInfo.twitter})`);
 
     return parts.length > 0
-      ? `## <div align='center'>${userAgent.fullName}</div>
+      ? `## <div align='center'>${user?.fullName}</div>
         \n\n<div align='center'>\n\n${parts.join(" | ")}\n\n</div>`
       : "";
 
@@ -120,26 +120,12 @@ const ResumeBuilder = ({ initialContent }) => {
     }
   }
 
-  const generatePDF = async () => {
-    setIsGenerating(true);
+  const generatePDF = useReactToPrint({
+    contentRef,
+    documentTitle: "Resume",
+  });
 
-    try {
-      const element = document.getElementById('resume-pdf');
 
-      const opt = {
-        margin: [15, 15],
-        filename: "resume.pdf",
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2 },
-        jsPDF: { unit: "mm", format: "a4", orientation: 'portrait' }
-      }
-      await html2pdf().set(opt).from(element).save();
-    } catch (error) {
-      console.error("Unexpected error occured:", error);
-    } finally {
-      setIsGenerating(false);
-    }
-  }
 
   return (
     <div className='space-y-4'>
@@ -344,6 +330,23 @@ const ResumeBuilder = ({ initialContent }) => {
                 <p className='text-sm text-red-500'>{errors.projects.message}</p>
               )}
             </div>
+
+            <Button
+              type="button"
+              className="w-full mt-6"
+              size="lg"
+              onClick={onSubmit}
+              disabled={isSaving}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save Resume Details"
+              )}
+            </Button>
           </form>
         </TabsContent>
         <TabsContent value="preview">
@@ -382,7 +385,7 @@ const ResumeBuilder = ({ initialContent }) => {
           </div>
 
           <div className='hidden'>
-            <div id='resume-pdf'>
+            <div id='resume-pdf' ref={contentRef}>
               <MDEditor.Markdown
                 source={previewContent}
                 style={{

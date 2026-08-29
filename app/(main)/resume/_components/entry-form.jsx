@@ -258,6 +258,7 @@ const EntryForm = ({ type, entries, onChange }) => {
 
       {!isAdding && (
         <Button
+          type='button'
           className='w-full'
           variant='outline'
           onClick={() => setIsAdding(true)}
