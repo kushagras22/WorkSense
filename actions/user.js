@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
+import { checkUser } from "@/lib/checkUser";
 import { generateAIInsights } from "./dashboard";
 import { revalidatePath } from "next/cache";
 
@@ -9,12 +10,8 @@ export async function updateUser(data) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized Access");
 
-  const user = await db.user.findUnique({
-    where: {
-      clerkUserId: userId,
-    },
-  });
-
+  // Ensure the Clerk user exists in the database
+  const user = await checkUser();
   if (!user) throw new Error("User Not Found");
 
   try {
@@ -29,7 +26,7 @@ export async function updateUser(data) {
         if (!industryInsight) {
           const insights = await generateAIInsights(data.industry);
 
-          industryInsight = await db.industryInsight.create({
+          industryInsight = await tx.industryInsight.create({
             data: {
               industry: data.industry,
               ...insights,
@@ -38,7 +35,6 @@ export async function updateUser(data) {
           });
         }
 
-        // Update User
         const updatedUser = await tx.user.update({
           where: {
             id: user.id,
@@ -59,10 +55,12 @@ export async function updateUser(data) {
     );
 
     revalidatePath("/");
-    return result.user;
+    revalidatePath("/dashboard");
+    revalidatePath("/onboarding");
+    return result.updatedUser;
   } catch (error) {
     console.log("Error in updation:", error.message);
-    throw new Error("Failed to update profile" + error.message);
+    throw new Error("Failed to update profile: " + error.message);
   }
 }
 
@@ -70,22 +68,10 @@ export async function getUserOnboardingStatus() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized Access");
 
-  const user = await db.user.findUnique({
-    where: {
-      clerkUserId: userId,
-    },
-  });
-
-  if (!user) throw new Error("User Not Found");
-
   try {
     const user = await db.user.findUnique({
-      where: {
-        clerkUserId: userId,
-      },
-      select: {
-        industry: true,
-      },
+      where: { clerkUserId: userId },
+      select: { industry: true },
     });
 
     return {
@@ -93,6 +79,6 @@ export async function getUserOnboardingStatus() {
     };
   } catch (error) {
     console.log("Error checking onboarding status:", error.message);
-    throw new Error("Failed to check onboarding status");
+    return { isOnboarded: false };
   }
 }

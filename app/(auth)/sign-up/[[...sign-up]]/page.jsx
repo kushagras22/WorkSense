@@ -1,10 +1,12 @@
-import { SignUp } from '@clerk/nextjs'
-import React from 'react'
+import { SignUp } from "@clerk/nextjs";
 
 const Page = () => {
   return (
-    <SignUp />
-  )
-}
+    <SignUp
+      forceRedirectUrl="/onboarding"
+      fallbackRedirectUrl="/onboarding"
+    />
+  );
+};
 
-export default Page
+export default Page;

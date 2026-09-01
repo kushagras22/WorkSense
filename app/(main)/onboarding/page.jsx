@@ -2,15 +2,17 @@ import { getUserOnboardingStatus } from '@/actions/user';
 import { industries } from '@/app/data/industries';
 import { redirect } from 'next/navigation';
 import React from 'react'
+import { checkUser } from '@/lib/checkUser';
 import OnboardingForm from './_components/onboarding-form';
 
 const OnboardingPage = async () => {
+  await checkUser();
   // Check if user is already onboarded
   const { isOnboarded } = await getUserOnboardingStatus();
 
   if (isOnboarded) {
     redirect("/dashboard");
-  }
+  } 
 
   return (
     <main>
