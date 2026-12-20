@@ -5,6 +5,9 @@ import React from 'react'
 import { checkUser } from '@/lib/checkUser';
 import OnboardingForm from './_components/onboarding-form';
 
+// Generating industry insights with AI can take longer than the default limit
+export const maxDuration = 60;
+
 const OnboardingPage = async () => {
   await checkUser();
   // Check if user is already onboarded
