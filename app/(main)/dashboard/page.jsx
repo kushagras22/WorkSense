@@ -5,6 +5,9 @@ import { redirect } from 'next/navigation';
 import React from 'react'
 import DashboardView from './_components/dashboard-view';
 
+// Generating industry insights with AI can take longer than the default limit
+export const maxDuration = 60;
+
 const IndustryInsightsPage = async () => {
   await checkUser();
   const { isOnboarded } = await getUserOnboardingStatus();
