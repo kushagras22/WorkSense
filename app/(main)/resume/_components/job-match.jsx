@@ -73,7 +73,7 @@ export default function JobMatch({ resume, result, onResult }) {
             <svg viewBox="0 0 100 100" className="size-24 shrink-0 -rotate-90" aria-hidden="true">
               <circle cx="50" cy="50" r="42" fill="none" stroke="var(--secondary)" strokeWidth="11" />
               <circle
-                className="fill-ring"
+                className="score-ring"
                 cx="50" cy="50" r="42" fill="none" stroke="var(--primary)" strokeWidth="11" strokeLinecap="round"
                 strokeDasharray={`${(CIRCUMFERENCE * result.score) / 100} ${CIRCUMFERENCE}`}
               />

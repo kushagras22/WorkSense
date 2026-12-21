@@ -182,7 +182,7 @@
     transform: scale(1);
   }
 }
-@keyframes fill-ring {
+@keyframes score-ring {
   from {
     stroke-dasharray: 0 300;
   }
@@ -217,8 +217,8 @@
 .grow-x {
   animation: grow-x 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.fill-ring {
-  animation: fill-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+.score-ring {
+  animation: score-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .float {
   animation: float 6s ease-in-out infinite;

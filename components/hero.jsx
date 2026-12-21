@@ -42,7 +42,7 @@ function ProductPicture() {
         <svg viewBox="0 0 80 80" className="size-12 -rotate-90 sm:size-16">
           <circle cx="40" cy="40" r="34" fill="none" stroke="#2a0d05" strokeOpacity=".18" strokeWidth="9" />
           <circle
-            className="fill-ring"
+            className="score-ring"
             cx="40"
             cy="40"
             r="34"
