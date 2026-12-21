@@ -1,29 +1,30 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getCoverLetter } from "@/actions/cover-letter";
-import CoverLetterPreview from "../_components/cover-letter-preview";
+import { requireOnboardedUser } from "@/lib/checkUser";
+import { db } from "@/lib/prisma";
+import LetterEditor from "../_components/letter-editor";
 
-export default async function EditCoverLetterPage({ params }) {
-  const { id } = await params;
-  const coverLetter = await getCoverLetter(id);
+export const metadata = { title: "Cover letter" };
+
+export default async function CoverLetterDetailPage({ params }) {
+  const [user, { id }] = await Promise.all([requireOnboardedUser(), params]);
+  const letter = await db.coverLetter.findUnique({ where: { id, userId: user.id } });
+  if (!letter) notFound();
 
   return (
-    <div className="container mx-auto py-6">
-      <div className="flex flex-col space-y-2">
-        <Link href="/ai-cover-letter">
-          <Button variant="link" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Cover Letters
-          </Button>
-        </Link>
-
-        <h1 className="text-6xl font-bold gradient-title mb-6">
-          {coverLetter?.jobTitle} at {coverLetter?.companyName}
-        </h1>
-      </div>
-
-      <CoverLetterPreview content={coverLetter?.content} />
+    <div className="page">
+      <Link
+        href="/ai-cover-letter"
+        className="mb-6 inline-flex items-center gap-2 font-medium text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" /> Cover letters
+      </Link>
+      <LetterEditor
+        id={letter.id}
+        title={`${letter.jobTitle} at ${letter.companyName}`}
+        initialContent={letter.content}
+      />
     </div>
   );
 }

@@ -1,28 +1,31 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-const useFetch = (cb) => {
-  const [data, setData] = useState(undefined);
-  const [loading, setLoading] = useState(null);
-  const [error, setError] = useState(null);
+// Runs a server action and tracks its loading state. Resolves to the result, or
+// to undefined after showing errorMessage. The server's own message isn't shown
+// because Next.js hides it in production.
+export default function useFetch(
+  action,
+  errorMessage = "Something went wrong. Please try again."
+) {
+  const [loading, setLoading] = useState(false);
 
-  const fn = async (...args) => {
-    setLoading(true);
-    setError(null);
+  const run = useCallback(
+    async (...args) => {
+      setLoading(true);
+      try {
+        return await action(...args);
+      } catch (error) {
+        // Let Next.js handle redirects thrown by the server
+        if (error?.digest?.startsWith?.("NEXT_REDIRECT")) throw error;
+        console.error(error);
+        toast.error(errorMessage);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [action, errorMessage]
+  );
 
-    try {
-      const response = await cb(...args);
-      setData(response);
-      setError(null);
-    } catch (error) {
-      setError(error);
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return { data, loading, error, fn, setData };
-};
-
-export default useFetch;
+  return { loading, run };
+}

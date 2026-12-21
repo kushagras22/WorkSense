@@ -1,179 +1,237 @@
 "use client";
 
-import { generateQuiz, saveQuizResult } from '@/actions/interview';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import useFetch from '@/hooks/use-fetch';
-import { Loader2 } from 'lucide-react';
-import React, { useEffect, useState } from 'react'
-import { BarLoader } from 'react-spinners';
-import { toast } from 'sonner';
-import QuizResult from './quiz-result';
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Check, X } from "lucide-react";
+import { generateQuiz, saveQuizResult } from "@/actions/interview";
+import Thinking from "@/components/thinking";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import useFetch from "@/hooks/use-fetch";
+import { play } from "@/lib/sound";
+import { cn } from "@/lib/utils";
+import QuizResult from "./quiz-result";
 
-const Quiz = () => {
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [showExplanation, setShowExplanation] = useState(false);
+const CATEGORIES = [
+  { value: "Technical", label: "Technical", text: "Skills and tools you use at work" },
+  { value: "Behavioral", label: "Behavioral", text: "How you handle people and situations" },
+  { value: "Industry", label: "Industry", text: "Trends, terms and how the business works" },
+];
+const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
 
-  const {
-    loading: generatingQuiz,
-    fn: generateQuizFn,
-    data: quizData,
-  } = useFetch(generateQuiz);
-
-  const {
-    loading: savingResult,
-    fn: saveQuizResultFn,
-    data: resultData,
-    setData: setResultData,
-  } = useFetch(saveQuizResult);
-
-  console.log(resultData);
-
-  useEffect(() => {
-    if (quizData) {
-      setAnswers(new Array(quizData.length).fill(null));
-    }
-  }, [quizData]);
-
-  const handleAnswer = (answer) => {
-    const newAnswers = [...answers];
-    newAnswers[currentQuestion] = answer;
-    setAnswers(newAnswers);
-  }
-
-  const handleNext = () => {
-    if (currentQuestion < quizData.length - 1) {
-      setCurrentQuestion(currentQuestion + 1);
-      setShowExplanation(false);
-    } else {
-      finishQuiz();
-    }
-  }
-
-  const calculateScore = () => {
-    let correct = 0;
-    answers.forEach((answer, index) => {
-      if (answer === quizData[index].correctAnswer) {
-        correct++;
-      }
-    });
-    return (correct / quizData.length) * 100;
-  }
-
-  const finishQuiz = async () => {
-    const score = calculateScore();
-
-    try {
-      await saveQuizResultFn(quizData, answers, score);
-      toast.success("Quiz Completed!");
-    } catch (error) {
-      toast.error(error.message || "Failed to save quiz results");
-    }
-  }
-
-  const startNewQuiz = () => {
-    setCurrentQuestion(0);
-    setAnswers([]);
-    setShowExplanation(false);
-    generateQuizFn();
-    setResultData(null);
-  }
-
-  if (generatingQuiz) {
-    return (
-      <BarLoader className='mt-4' width={'100%'} color='green' />
-    )
-  }
-
-  if (resultData) {
-    return (
-      <div className='mx-2'>
-        <QuizResult result={resultData} onStartNew={startNewQuiz} />
-      </div>
-    )
-  }
-
-  if (!quizData) {
-    return (
-      <Card className={'mx-2 mt-4'}>
-        <CardHeader>
-          <CardTitle>Ready to test your knowledge?</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className='text-muted-foreground'> This quiz features 10 questions tailored to your industry and expertise. Take your time to provide the best answers.</p>
-        </CardContent>
-        <CardFooter>
-          <Button className='w-full hover:cursor-pointer hover:bg-gray-100'
-            onClick={generateQuizFn}
-          >Start Quiz</Button>
-        </CardFooter>
-      </Card>
-
-    )
-  }
-
-  const question = quizData[currentQuestion];
-
+function Choices({ legend, children }) {
   return (
-    <Card className={'mx-2 mt-4'}>
-      <CardHeader>
-        <CardTitle>
-          Question {currentQuestion + 1} of {quizData.length}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className={'space-y-4'}>
-        <p className='text-lg font-medium'>{question.question}</p>
-        <RadioGroup className='space-y-2'
-          onValueChange={handleAnswer}
-          value={answers[currentQuestion]}
-        >
-          {question.options.map((option, index) => {
-            return (
-              <div className="flex items-center space-x-2 " key={index}>
-                <RadioGroupItem value={option} id={`option-${index}`} />
-                <Label htmlFor={`option-${index}`}>{option}</Label>
-              </div>
-            )
-          })}
-
-
-        </RadioGroup>
-
-        {showExplanation && <div className='mt-4 p-4 bg-muted rounded-lg'>
-          <p className='font-medium'>Explanation:</p>
-          <p className='text-muted-foreground'>{question.explanation}</p>
-        </div>}
-      </CardContent>
-      <CardFooter>
-        {!showExplanation && (
-          <Button
-            className={'hover:cursor-pointer'}
-            onClick={() => setShowExplanation(true)}
-            variant={'outline'}
-            disabled={!answers[currentQuestion]}
-          >Show Explanation</Button>
-        )}
-
-        <Button
-          onClick={handleNext}
-          className='ml-auto hover:cursor-pointer'
-          disabled={!answers[currentQuestion] || savingResult}
-        >
-          {savingResult &&
-            <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-          }
-          {currentQuestion < quizData.length - 1
-            ? "Next Question"
-            : "Finish Quiz"
-          }
-        </Button>
-      </CardFooter>
-    </Card>
-
-  )
+    <fieldset>
+      <legend className="mb-3 text-lg font-bold">{legend}</legend>
+      <div className="grid gap-3 sm:grid-cols-3">{children}</div>
+    </fieldset>
+  );
 }
 
-export default Quiz
+function Choice({ name, value, selected, onSelect, label, text }) {
+  return (
+    <label
+      className={cn(
+        "shine cursor-pointer rounded-xl border-2 p-4 transition-all duration-200 hover:scale-[0.98] active:scale-95 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        selected ? "border-primary bg-secondary" : "border-border hover:border-input"
+      )}
+    >
+      <input type="radio" className="sr-only" name={name} value={value} checked={selected} onChange={() => onSelect(value)} />
+      <span className="font-semibold">{label}</span>
+      {text && <span className="mt-1 block text-sm text-muted-foreground">{text}</span>}
+    </label>
+  );
+}
+
+export default function Quiz({ field }) {
+  const [category, setCategory] = useState("Technical");
+  const [difficulty, setDifficulty] = useState("Intermediate");
+  const [questions, setQuestions] = useState(null);
+  const [answers, setAnswers] = useState([]);
+  const [current, setCurrent] = useState(0);
+  const [checked, setChecked] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const generate = useFetch(
+    generateQuiz,
+    "The quiz couldn't be created. Please try again in a moment."
+  );
+  const save = useFetch(
+    saveQuizResult,
+    "Your result wasn't saved. Press the button to try again."
+  );
+
+  const start = async () => {
+    const created = await generate.run({ category, difficulty });
+    if (!created) return;
+    setAnswers([]);
+    setCurrent(0);
+    setChecked(false);
+    setQuestions(created);
+  };
+
+  const next = async () => {
+    if (current < questions.length - 1) {
+      setCurrent(current + 1);
+      setChecked(false);
+      return;
+    }
+    const saved = await save.run({ category, questions, answers });
+    if (saved) setResult(saved);
+  };
+
+  if (generate.loading) {
+    return (
+      <Thinking
+        title="Writing your quiz"
+        messages={[`Choosing topics for ${field}`, "Writing the questions", "Checking the answers", "Nearly ready"]}
+      />
+    );
+  }
+
+  if (save.loading) {
+    return (
+      <Thinking
+        title="Adding up your score"
+        messages={["Going through your answers", "Working out what to study next"]}
+      />
+    );
+  }
+
+  if (result) {
+    return (
+      <div className="page">
+        <h1 className="mb-6 text-3xl font-bold">Quiz results</h1>
+        <QuizResult result={result}>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={() => {
+                setResult(null);
+                setQuestions(null);
+              }}
+            >
+              Take another quiz
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/interview">See my progress</Link>
+            </Button>
+          </div>
+        </QuizResult>
+      </div>
+    );
+  }
+
+  if (!questions) {
+    return (
+      <div className="space-y-8">
+        <div>
+          <h1 className="text-3xl font-bold sm:text-4xl">Set up your quiz</h1>
+          <p className="mt-2 text-muted-foreground">Questions about {field}, one at a time.</p>
+        </div>
+        <Choices legend="What kind of questions?">
+          {CATEGORIES.map((item) => (
+            <Choice key={item.value} name="category" {...item} selected={category === item.value} onSelect={setCategory} />
+          ))}
+        </Choices>
+        <Choices legend="How hard?">
+          {DIFFICULTIES.map((value) => (
+            <Choice key={value} name="difficulty" value={value} label={value} selected={difficulty === value} onSelect={setDifficulty} />
+          ))}
+        </Choices>
+        <Button size="lg" onClick={start}>
+          Start the quiz <ArrowRight />
+        </Button>
+      </div>
+    );
+  }
+
+  const question = questions[current];
+  const answer = answers[current];
+  const isLast = current === questions.length - 1;
+
+  return (
+    <div>
+      <div className="mb-8 space-y-3">
+        <p className="font-medium text-muted-foreground">
+          Question {current + 1} of {questions.length}
+        </p>
+        <Progress value={((current + (checked ? 1 : 0)) / questions.length) * 100} aria-label="Quiz progress" />
+      </div>
+
+      <div key={current} className="page">
+        <h1 className="text-2xl leading-snug font-bold">{question.question}</h1>
+        <div className="mt-6 space-y-3" role="radiogroup" aria-label="Answers">
+          {question.options.map((option, index) => {
+            const isRight = checked && option === question.correctAnswer;
+            const isWrong = checked && option === answer && !isRight;
+            return (
+              <label
+                key={option}
+                className={cn(
+                  "flex items-center gap-4 rounded-xl border-2 p-4 transition-all duration-200 has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                  !checked && "shine cursor-pointer hover:scale-[0.99] hover:border-input active:scale-[0.97]",
+                  !checked && option === answer && "border-primary bg-secondary",
+                  isRight && "border-success",
+                  isWrong && "border-destructive"
+                )}
+              >
+                <input
+                  type="radio"
+                  className="sr-only"
+                  name="answer"
+                  value={option}
+                  checked={option === answer}
+                  disabled={checked}
+                  onChange={() =>
+                    setAnswers((list) => {
+                      const copy = [...list];
+                      copy[current] = option;
+                      return copy;
+                    })
+                  }
+                />
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted font-bold">
+                  {isRight ? (
+                    <Check aria-label="Correct answer" className="size-5 text-success" />
+                  ) : isWrong ? (
+                    <X aria-label="Your answer, wrong" className="size-5 text-destructive" />
+                  ) : (
+                    "ABCD"[index]
+                  )}
+                </span>
+                <span>{option}</span>
+              </label>
+            );
+          })}
+        </div>
+
+        {checked && (
+          <div role="status" className="page mt-6 rounded-xl bg-secondary p-5">
+            <p className="font-bold">
+              {answer === question.correctAnswer ? "That's right" : "Not quite"}
+            </p>
+            <p className="mt-1">{question.explanation}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-8 flex justify-end">
+        {checked ? (
+          <Button size="lg" onClick={next}>
+            {isLast ? "See my results" : "Next question"} <ArrowRight />
+          </Button>
+        ) : (
+          <Button size="lg" disabled={!answer}
+            data-no-click-sound
+            onClick={() => {
+              setChecked(true);
+              play(answer === question.correctAnswer ? "success" : "error");
+            }}
+          >
+            Check answer
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

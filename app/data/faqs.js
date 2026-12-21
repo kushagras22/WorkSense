@@ -1,32 +1,27 @@
 export const faqs = [
   {
-    question: "What makes WorkSense unique as a career development tool?",
+    question: "How does WorkSense tailor things to me?",
     answer:
-      "WorkSense combines AI-powered career tools with industry-specific insights to help you advance your career. Our platform offers three main features: an intelligent resume builder, a cover letter generator, and an adaptive interview preparation system. Each tool is tailored to your industry and skills, providing personalized guidance for your professional journey.",
+      "It uses the industry, experience, skills and bio in your career profile, plus the resume you build here. You can change your profile whenever you like.",
   },
   {
-    question: "How does WorkSense create tailored content?",
+    question: "Will my resume work with applicant tracking systems?",
     answer:
-      "WorkSense learns about your industry, experience, and skills during onboarding. It then uses this information to generate customized resumes, cover letters, and interview questions. The content is specifically aligned with your professional background and industry standards, making it highly relevant and effective.",
+      "The PDF uses a single column, standard headings and real, selectable text, which these systems can read. You can also compare your resume with a job description to find missing keywords. The match score is an AI estimate, not the score an employer will see.",
   },
   {
-    question: "How accurate and up-to-date are WorkSense's industry insights?",
+    question: "Where do the industry insights come from?",
     answer:
-      "We update our industry insights weekly using advanced AI analysis of current market trends. This includes salary data, in-demand skills, and industry growth patterns. Our system constantly evolves to ensure you have the most relevant information for your career decisions.",
+      "They are estimates written by Google's Gemini AI and refreshed about once a week. Use them as a starting point and check current listings before you negotiate pay.",
   },
   {
-    question: "Is my data secure with WorkSense?",
+    question: "What happens to my data?",
     answer:
-      "Absolutely. We prioritize the security of your professional information. All data is encrypted and securely stored using industry-standard practices. We use Clerk for authentication and never share your personal information with third parties.",
+      "Your profile, documents and quiz results are stored in the WorkSense database, and Clerk handles sign-in. When you use an AI feature, the text it needs, such as your resume or a job description, is sent to Google's Gemini API to create the result.",
   },
   {
-    question: "How can I track my interview preparation progress?",
+    question: "Can I edit what the AI writes?",
     answer:
-      "WorkSense tracks your performance across multiple practice interviews, providing detailed analytics and improvement suggestions. You can view your progress over time, identify areas for improvement, and receive AI-generated tips to enhance your interview skills based on your responses.",
-  },
-  {
-    question: "Can I edit the AI-generated content?",
-    answer:
-      "Yes! While WorkSense generates high-quality initial content, you have full control to edit and customize all generated resumes, cover letters, and other content. Our markdown editor makes it easy to refine the content to perfectly match your needs.",
+      "Yes, all of it. Read it before you send it: replace any [placeholders] and make sure every claim is true for you.",
   },
 ];

@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 
+import { rollText } from "@/components/roll"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 
@@ -107,19 +108,25 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  children,
   ...props
 }) {
-  return (<AlertDialogPrimitive.Action className={cn(buttonVariants(), className)} {...props} />);
+  return (<AlertDialogPrimitive.Action className={cn(buttonVariants(), className)} {...props}>
+      {rollText(children)}
+    </AlertDialogPrimitive.Action>);
 }
 
 function AlertDialogCancel({
   className,
+  children,
   ...props
 }) {
   return (
     (<AlertDialogPrimitive.Cancel
       className={cn(buttonVariants({ variant: "outline" }), className)}
-      {...props} />)
+      {...props}>
+      {rollText(children)}
+    </AlertDialogPrimitive.Cancel>)
   );
 }
 

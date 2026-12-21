@@ -24,7 +24,8 @@ The application is deployed at [https://work-sense-kushagras22s-projects.vercel.
 ### 📄 Resume Builder & Editor
 
 - **Professional Resume Creation:** Design high-quality, visually appealing resumes that highlight your skills, achievements, and professional journey.
-- **Multi-format Downloads:** Export resumes in multiple formats (e.g., PDF, Word) to meet various application requirements.
+- **PDF Download:** Download your resume as a PDF with selectable text, in one of three templates.
+- **Job Match:** Compare your resume with a job description to find missing keywords.
 - **Real-time Editing Capabilities:** Edit and update your resume effortlessly using a user-friendly interface, ensuring it remains relevant and up-to-date.
 
  
@@ -70,11 +71,10 @@ The following dependencies and modules are used in this project:
 - **@radix-ui/react-select**: Provides an accessible and customizable select component.
 - **@radix-ui/react-slot**: Provides an accessible and customizable slot component.
 - **@radix-ui/react-tabs**: Provides an accessible and customizable tabs component.
-- **@uiw/react-md-editor**: Provides a markdown editor for React.
+- **@react-pdf/renderer**: Creates the resume and cover letter PDFs.
 - **class-variance-authority**: Provides class variance authority capabilities.
 - **clsx**: A tiny utility for constructing className strings conditionally.
 - **date-fns**: Provides date utility functions.
-- **html2pdf.js**: Provides HTML to PDF conversion.
 - **inngest**: Provides Inngest capabilities.
 - **lucide-react**: Provides Lucide icons for React.
 - **next**: The Next.js framework.
@@ -82,8 +82,6 @@ The following dependencies and modules are used in this project:
 - **react**: The React library.
 - **react-dom**: The entry point for React applications.
 - **react-hook-form**: Provides form validation for React.
-- **react-spinners**: Provides loading spinners for React.
-- **recharts**: Provides charting capabilities for React.
 - **sonner**: Provides Sonner capabilities.
 - **tailwind-merge**: Provides Tailwind CSS merging capabilities.
 - **tw-animate-css**: Provides Tailwind CSS animation capabilities.

@@ -1,118 +1,79 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { model } from "@/lib/gemini";
+import { getUserOrThrow } from "@/lib/checkUser";
+import { generateText } from "@/lib/gemini";
+import { industryLabel } from "@/lib/industry";
+import { parseResume, resumeToText } from "@/lib/resume";
+import { coverLetterSchema } from "@/app/lib/schema";
 
-export async function generateCoverLetter(data) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
+const refresh = () => {
+  revalidatePath("/ai-cover-letter", "layout");
+  revalidatePath("/dashboard");
+};
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
+export async function generateCoverLetter(input) {
+  const user = await getUserOrThrow();
+  const data = coverLetterSchema.parse(input);
+  const saved = await db.resume.findUnique({ where: { userId: user.id } });
+  const resume = parseResume(saved?.content);
 
-  if (!user) throw new Error("User not found");
+  const content = await generateText(`
+    Write a cover letter for the ${data.jobTitle} position at ${data.companyName}.
 
-  const prompt = `
-    Write a professional cover letter for a ${data.jobTitle} position at ${
-    data.companyName
-  }.
-    
     About the candidate:
-    - Industry: ${user.industry}
-    - Years of Experience: ${user.experience}
-    - Skills: ${user.skills?.join(", ")}
-    - Professional Background: ${user.bio}
-    
-    Job Description:
+    - Name: ${resume?.contact.name || user.name}
+    - Industry: ${industryLabel(user.industry)}
+    - Years of experience: ${user.experience ?? "not given"}
+    - Skills: ${user.skills?.join(", ") || "not given"}
+    - Background: ${user.bio || "not given"}
+    ${resume ? `- Resume:\n"""\n${resumeToText(resume)}\n"""` : ""}
+
+    Job description:
+    """
     ${data.jobDescription}
-    
+    """
+
     Requirements:
-    1. Use a professional, enthusiastic tone
-    2. Highlight relevant skills and experience
-    3. Show understanding of the company's needs
-    4. Keep it concise (max 400 words)
-    5. Use proper business letter formatting in markdown
-    6. Include specific examples of achievements
-    7. Relate candidate's background to job requirements
-    
-    Format the letter in markdown.
-  `;
+    1. Use a ${data.tone.toLowerCase()} tone and at most 350 words.
+    2. Use only facts given above. Never invent employers, numbers or achievements.
+    3. Where a specific example would help but none is given, add a short placeholder in [square brackets].
+    4. Connect the candidate's background to what this job needs.
+    5. Start with the greeting and end with a sign-off and the candidate's name. Leave out postal addresses and the date.
+    6. Return only the letter, in paragraphs separated by blank lines.
+  `);
 
-  try {
-    const result = await model.generateContent(prompt);
-    const content = result.response.text().trim();
-
-    const coverLetter = await db.coverLetter.create({
-      data: {
-        content,
-        jobDescription: data.jobDescription,
-        companyName: data.companyName,
-        jobTitle: data.jobTitle,
-        userId: user.id,
-      },
-    });
-
-    return coverLetter;
-  } catch (error) {
-    console.error("Error generating cover letter:", error.message);
-    throw new Error("Failed to generate cover letter");
-  }
-}
-
-export async function getCoverLetters() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.findMany({
-    where: {
-      userId: user.id,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-}
-
-export async function getCoverLetter(id) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.findUnique({
-    where: {
-      id,
+  const letter = await db.coverLetter.create({
+    data: {
+      content,
+      jobDescription: data.jobDescription,
+      companyName: data.companyName,
+      jobTitle: data.jobTitle,
       userId: user.id,
     },
   });
+
+  refresh();
+  return { id: letter.id };
+}
+
+export async function updateCoverLetter(id, content) {
+  const user = await getUserOrThrow();
+  await db.coverLetter.update({
+    where: { id: z.string().parse(id), userId: user.id },
+    data: { content: z.string().max(20000).parse(content) },
+  });
+  refresh();
+  return { success: true };
 }
 
 export async function deleteCoverLetter(id) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
+  const user = await getUserOrThrow();
+  await db.coverLetter.delete({
+    where: { id: z.string().parse(id), userId: user.id },
   });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.delete({
-    where: {
-      id,
-      userId: user.id,
-    },
-  });
+  refresh();
+  return { success: true };
 }

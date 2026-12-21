@@ -1,81 +1,63 @@
-"use client"
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { format } from 'date-fns';
-import { useRouter } from 'next/navigation'
-import React, { useState } from 'react'
-import QuizResult from './quiz-result';
+"use client";
 
-const QuizList = ({ assessments }) => {
-  const router = useRouter();
-  const [selectedQuiz, setSelectedQuiz] = useState(null);
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import Count from "@/components/count";
+import LocalDate from "@/components/local-date";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import QuizResult from "./quiz-result";
+
+export default function QuizList({ quizzes }) {
+  const [selected, setSelected] = useState(null);
 
   return (
-    <>
-      <Card>
-        <CardHeader className={'flex items-center justify-between'}>
-          <div>
-            <CardTitle className='bg-gradient-to-b from-gray-400 via-gray-200 to-gray-600 font-extrabold tracking-tighter text-transparent bg-clip-text pb-2 pr-2 text-3xl md:text-4xl'>Recent Quizzes</CardTitle>
-            <CardDescription>Review your past quiz performances</CardDescription>
-          </div>
-          <Button onClick={
-            () => { router.push("/interview/mock") }
-          }>Start New Quiz</Button>
+    <section className="mt-10">
+      <h2 className="mb-4 text-2xl font-bold">Past quizzes</h2>
+      <ul className="lift-group space-y-3">
+        {quizzes.map((quiz) => (
+          <li key={quiz.id}>
+            <button
+              type="button"
+              onClick={() => setSelected(quiz)}
+              className="lift lift-row group relative flex w-full items-center gap-5 rounded-xl border bg-card p-5 text-left"
+            >
+              <span className="w-16 shrink-0 font-display text-2xl font-bold">
+                <Count text={`${Math.round(quiz.quizScore)}%`} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">
+                  {quiz.category},{" "}
+                  <span className="font-normal text-muted-foreground">
+                    <LocalDate date={quiz.createdAt} pattern="d MMM yyyy, HH:mm" />
+                  </span>
+                </span>
+                {quiz.improvementTip && (
+                  <span className="mt-1 line-clamp-2 text-muted-foreground">
+                    {quiz.improvementTip}
+                  </span>
+                )}
+              </span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+            </button>
+          </li>
+        ))}
+      </ul>
 
-        </CardHeader>
-        <CardContent>
-          <div className='space-y-4'>
-            {assessments.map((assessment, i) => {
-              return (
-                <Card
-                  key={assessment.id}
-                  onClick={() => {
-                    setSelectedQuiz(assessment)
-                  }}
-                  className='cursor-pointer hover:bg-muted/40 transition-colors'>
-                  <CardHeader>
-                    <CardTitle>Quiz {i + 1}</CardTitle>
-                    <CardDescription className='flex justify-between w-full'>
-                      <div>
-                        Score: {assessment.quizScore.toFixed(1)}%
-                      </div>
-                      <div>
-                        {format(
-                          new Date(assessment.createdAt),
-                          "MMMM dd, yyyy HH:mm"
-                        )}
-                      </div>
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <p className='text-sm text-muted-foreground'>
-                      {assessment.improvementTip}
-                    </p>
-                  </CardContent>
-
-                </Card>
-
-              )
-            })}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Dialog open={!!selectedQuiz} onOpenChange={() => setSelectedQuiz(null)}>
-        <DialogContent className='max-w-3xl max-h-[90vh] overflow-y-auto'>
+      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle></DialogTitle>
+            <DialogTitle className="text-2xl">Quiz results</DialogTitle>
+            <DialogDescription>{selected?.category} quiz</DialogDescription>
           </DialogHeader>
-          <QuizResult result={selectedQuiz}
-            onStartNew={() => router.push("/interview/mock")}
-            hideStartNew
-          />
+          {selected && <QuizResult result={selected} />}
         </DialogContent>
       </Dialog>
-
-    </>
-  )
+    </section>
+  );
 }
-
-export default QuizList

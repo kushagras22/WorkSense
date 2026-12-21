@@ -1,155 +1,113 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/prisma";
-import { auth } from "@clerk/nextjs/server";
-import { model } from "@/lib/gemini";
+import { getUserOrThrow } from "@/lib/checkUser";
+import { generateJSON, generateText } from "@/lib/gemini";
+import { industryLabel } from "@/lib/industry";
 
-export async function generateQuiz() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized Access");
+const CATEGORIES = {
+  Technical: "technical interview questions about the skills and tools of the job",
+  Behavioral:
+    "behavioral and situational interview questions, where the options are ways to respond and one is clearly the strongest",
+  Industry: "questions about the industry: its trends, terms, regulations and business",
+};
 
-  const user = await db.user.findUnique({
-    where: {
-      clerkUserId: userId,
-    },
-    select: {
-      industry: true,
-      skills: true,
-    },
-  });
+const optionsSchema = z.object({
+  category: z.enum(Object.keys(CATEGORIES)).default("Technical"),
+  difficulty: z.enum(["Beginner", "Intermediate", "Advanced"]).default("Intermediate"),
+});
 
-  if (!user) throw new Error("User Not Found");
+const questionSchema = z
+  .object({
+    question: z.string().min(1).max(2000),
+    options: z.array(z.string().max(1000)).length(4),
+    correctAnswer: z.string(),
+    explanation: z.string().max(3000),
+  })
+  .refine((q) => q.options.includes(q.correctAnswer));
 
-  const prompt = `
-  Generate 10 technical interview questions for a ${
-    user.industry
-  } professional${
-    user.skills?.length ? `with expertise in ${user.skills.join(", ")}` : ""
-  },
-  
-   Each question should be of multiple choice with 4 options.
+export async function generateQuiz(input = {}) {
+  const user = await getUserOrThrow();
+  const { category, difficulty } = optionsSchema.parse(input);
 
-   Return the response in this JSON format only, no additional text:
-   {
-    "questions" : [
+  const quiz = await generateJSON(`
+    Generate 10 ${difficulty.toLowerCase()}-level multiple choice ${CATEGORIES[category]}.
+    They are for a ${industryLabel(user.industry)} professional${
+      user.skills?.length ? ` with expertise in ${user.skills.join(", ")}` : ""
+    }.
+
+    Each question has exactly 4 different options of similar length.
+    "correctAnswer" must be copied exactly from "options", in a varied position.
+
+    Return JSON only:
     {
-      "question" : "string",
-      "options": ["string", "string", "string", "string"],
-      "correctAnswer": "string",
-      "explanation": "string"     
-      }
-    ]
-   }
-  `;
-  try {
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const text = response.text();
+      "questions": [
+        {
+          "question": "string",
+          "options": ["string", "string", "string", "string"],
+          "correctAnswer": "string",
+          "explanation": "string"
+        }
+      ]
+    }
+  `);
 
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-    const quiz = JSON.parse(cleanedText);
-
-    return quiz.questions;
-  } catch (error) {
-    console.error("Error from our servers:", error);
-    throw new Error("Failed to generate quiz questions");
-  }
+  // Drop any question whose answer isn't one of its options
+  const questions = quiz.questions.filter((q) => questionSchema.safeParse(q).success);
+  if (questions.length < 5) throw new Error("Not enough valid questions");
+  return questions;
 }
 
-export async function saveQuizResult(questions, answers, score) {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized Access");
+const resultSchema = z.object({
+  category: z.enum(Object.keys(CATEGORIES)),
+  questions: z.array(questionSchema).min(1).max(10),
+  answers: z.array(z.string()).max(10),
+});
 
-  const user = await db.user.findUnique({
-    where: {
-      clerkUserId: userId,
-    },
-  });
+export async function saveQuizResult(input) {
+  const user = await getUserOrThrow();
+  const { category, questions, answers } = resultSchema.parse(input);
 
-  if (!user) throw new Error("User Not Found");
-
-  const questionResults = questions.map((q, index) => ({
+  const results = questions.map((q, index) => ({
     question: q.question,
     answer: q.correctAnswer,
-    userAnswer: answers[index],
+    userAnswer: answers[index] ?? "",
     isCorrect: q.correctAnswer === answers[index],
     explanation: q.explanation,
   }));
-
-  const wrongAnswers = questionResults.filter((q) => !q.isCorrect);
+  const wrong = results.filter((result) => !result.isCorrect);
 
   let improvementTip = null;
-
-  if (wrongAnswers.length > 0) {
-    const wrongQuestionsText = wrongAnswers
-      .map(
-        (q) =>
-          `Question: "${q.question}"\nCorrect Answer: "${q.answer}"\nUser Answer: "${q.userAnswer}"`
-      )
-      .join("\n\n");
-
-    const improvementPrompt = `
-    The user got the following ${user.industry} technical interview questions wrong:
-
-    ${wrongQuestionsText}
-
-    Based on these mistakes, provide a concise, specific improvement tip.
-    Focus on the knowledge gaps revealed by these wrong answers.
-    Keep the response under 2 sentences and make it encouraging.
-    Don't explicitly mention the mistakes, instead focus on what to learn/practice.
-    `;
-
+  if (wrong.length > 0) {
     try {
-      const tipResult = await model.generateContent(improvementPrompt);
+      improvementTip = await generateText(`
+        Someone preparing for ${industryLabel(user.industry)} interviews got these questions wrong:
 
-      improvementTip = tipResult.response.text().trim();
-      console.log(improvementTip);
+        ${wrong
+          .map((q) => `Question: "${q.question}"\nCorrect answer: "${q.answer}"\nTheir answer: "${q.userAnswer}"`)
+          .join("\n\n")}
+
+        In at most 2 encouraging sentences, say what to learn or practice next.
+        Don't mention the mistakes themselves. Use plain text.
+      `);
     } catch (error) {
       console.error("Error generating improvement tip:", error);
     }
   }
 
-  try {
-    const assessment = await db.assessment.create({
-      data: {
-        userId: user.id,
-        quizScore: score,
-        questions: questionResults,
-        category: "Technical",
-        improvementTip,
-      },
-    });
-
-    return assessment;
-  } catch (error) {
-    console.log("Error from our server:", error);
-    throw new Error("Failed to save result");
-  }
-}
-
-export async function getAssessments() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
+  const assessment = await db.assessment.create({
+    data: {
+      userId: user.id,
+      quizScore: ((results.length - wrong.length) / results.length) * 100,
+      questions: results,
+      category,
+      improvementTip,
+    },
   });
 
-  if (!user) throw new Error("User not found");
-
-  try {
-    const assessments = await db.assessment.findMany({
-      where: {
-        userId: user.id,
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
-
-    return assessments;
-  } catch (error) {
-    console.error("Error fetching assessments:", error);
-    throw new Error("Failed to fetch assessments");
-  }
+  revalidatePath("/interview");
+  revalidatePath("/dashboard");
+  return assessment;
 }
