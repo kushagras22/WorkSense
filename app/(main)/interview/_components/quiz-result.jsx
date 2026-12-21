@@ -1,70 +1,53 @@
-import { Button } from '@/components/ui/button';
-import { CardContent, CardFooter } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
-import { CheckCircle2, Trophy, XCircle } from 'lucide-react';
-import React from 'react'
+import { CheckCircle2, Lightbulb, XCircle } from "lucide-react";
+import Count from "@/components/count";
+import { Progress } from "@/components/ui/progress";
 
-const QuizResult = ({ result, hideStartNew = false, onStartNew }) => {
-  if (!result) return null;
+export default function QuizResult({ result, children }) {
+  const correct = result.questions.filter((q) => q.isCorrect).length;
 
   return (
-    <div className='mx-auto'>
-      <h1 className='flex items-center gap-2 text-3xl bg-gradient-to-b from-gray-400 via-gray-200 to-gray-600 font-extrabold tracking-tighter text-transparent bg-clip-text pb-2 pr-2'>
-        <Trophy className='h-6 w-6 text-lime-500' />
-        Quiz Results
-      </h1>
+    <div className="space-y-8">
+      <div>
+        <p className="font-display text-6xl font-bold">
+          <Count text={`${Math.round(result.quizScore)}%`} />
+        </p>
+        <p className="mt-1 mb-4 text-muted-foreground">
+          <Count text={String(correct)} /> of {result.questions.length} correct
+        </p>
+        <Progress value={result.quizScore} aria-label="Score" />
+      </div>
 
-      <CardContent className={'space-y-6'}>
-        {/* Score Overview */}
-        <div className='text-center space-y-2'>
-          <h3 className='text-2xl font-bold'>{result.quizScore.toFixed(1)}%</h3>
-          <Progress value={result.quizScore} className={'w-full'} />
-        </div>
-
-        {/* Improvement Tip */}
-        {result.improvementTip && (
-          <div className='bg-muted p-4 rounded-lg'>
-            <p className='font-medium'>Improvement Tip:</p>
-            <p className='text-muted-foreground'>{result.improvementTip}</p>
+      {result.improvementTip && (
+        <div className="flex gap-4 rounded-xl bg-secondary p-5">
+          <Lightbulb className="size-6 shrink-0 text-primary" />
+          <div>
+            <p className="font-bold">What to work on next</p>
+            <p className="mt-1">{result.improvementTip}</p>
           </div>
-        )}
-
-        <div className="space-y-4">
-          <h3 className="font-medium">Question Review</h3>
-          {result.questions.map((q, index) => (
-            <div key={index} className="border rounded-lg p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{q.question}</p>
-                {q.isCorrect ? (
-                  <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0" />
-                ) : (
-                  <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                <p>Your answer: {q.userAnswer}</p>
-                {!q.isCorrect && <p>Correct answer: {q.answer}</p>}
-              </div>
-              <div className="text-sm bg-muted p-2 rounded">
-                <p className="font-medium">Explanation:</p>
-                <p>{q.explanation}</p>
-              </div>
-            </div>
-          ))}
         </div>
-      </CardContent>
+      )}
 
-      {!hideStartNew && (
-        <CardFooter>
-          <Button onClick={onStartNew} className='w-full'>
-            Start New Quiz
-          </Button>
-        </CardFooter>
-      )
+      {children}
 
-      }
+      <ol className="divide-y border-y">
+        {result.questions.map((q, index) => (
+          <li key={index} className="flex gap-4 py-5">
+            {q.isCorrect ? (
+              <CheckCircle2 aria-label="Correct" className="size-6 shrink-0 text-success" />
+            ) : (
+              <XCircle aria-label="Wrong" className="size-6 shrink-0 text-destructive" />
+            )}
+            <div className="min-w-0 space-y-1.5">
+              <p className="font-semibold">{q.question}</p>
+              {!q.isCorrect && (
+                <p className="text-muted-foreground">You answered: {q.userAnswer || "nothing"}</p>
+              )}
+              <p>Answer: {q.answer}</p>
+              <p className="text-muted-foreground">{q.explanation}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
-  )
+  );
 }
-
-export default QuizResult

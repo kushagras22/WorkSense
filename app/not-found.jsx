@@ -1,17 +1,25 @@
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/logo";
+
+export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[100vh] px-4 text-center">
-      <h1 className="text-6xl bg-gradient-to-b from-gray-400 via-gray-200 to-gray-600 font-extrabold tracking-tighter text-transparent bg-clip-text pb-2 pr-2 mb-4">404</h1>
-      <h2 className="text-2xl font-semibold mb-4">Page Not Found</h2>
-      <p className="text-gray-600 mb-8">
-        Oops! The page you&apos;re looking for does not exist or has been moved.
+    <main className="page flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
+      <LogoMark className="size-16" />
+      <h1 className="text-4xl font-bold">This page doesn&apos;t exist</h1>
+      <p className="max-w-[45ch] text-muted-foreground">
+        The link may be old or mistyped.
       </p>
-      <Link href={'/'}>
-        <Button className="hover:cursor-pointer">Return Home</Button>
-      </Link>
-    </div>
-  )
+      <div className="mt-2 flex gap-3">
+        <Button asChild>
+          <Link href="/dashboard">Go to overview</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/">Home page</Link>
+        </Button>
+      </div>
+    </main>
+  );
 }

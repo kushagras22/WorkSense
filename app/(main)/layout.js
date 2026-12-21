@@ -1,7 +1,5 @@
-import React from "react";
+import AppShell from "@/components/app-shell";
 
-const MainLayout = ({ children }) => {
-  return <div className="container mx-auto mt-24 mb-20">{children}</div>;
-};
-
-export default MainLayout;
+export default function MainLayout({ children }) {
+  return <AppShell>{children}</AppShell>;
+}
